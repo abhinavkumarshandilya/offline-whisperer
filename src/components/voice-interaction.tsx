@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Mic, Square, Loader2, Bot, User, Play } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { transcribeSpeech } from "@/ai/flows/transcribe-speech";
+import { transcribeAudioLocally } from "@/ai/flows/transcribe-audio-locally";
 import { generateResponse } from "@/ai/flows/generate-response";
 import { synthesizeSpeech } from "@/ai/flows/synthesize-speech";
 import { LatencyDisplay } from "./latency-display";
@@ -92,7 +92,7 @@ export function VoiceInteraction() {
       try {
         // STT
         let startTime = performance.now();
-        const { transcription } = await transcribeSpeech({ audioDataUri: base64Audio });
+        const { transcription } = await transcribeAudioLocally({ audioDataUri: base64Audio });
         sttTime = performance.now() - startTime;
         setUserTranscript(transcription);
 
