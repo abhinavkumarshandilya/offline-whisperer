@@ -10,7 +10,8 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
-import wav from 'wav';
+import fs from 'fs/promises';
+import path from 'path';
 
 const SynthesizeSpeechInputSchema = z.object({
   text: z.string().describe('The text to synthesize into speech.'),
@@ -26,6 +27,8 @@ export async function synthesizeSpeech(input: SynthesizeSpeechInput): Promise<Sy
   return synthesizeSpeechFlow(input);
 }
 
+// This is a placeholder flow that returns a pre-recorded audio file.
+// In a real application, this would call a TTS service.
 const synthesizeSpeechFlow = ai.defineFlow(
   {
     name: 'synthesizeSpeechFlow',
@@ -33,59 +36,19 @@ const synthesizeSpeechFlow = ai.defineFlow(
     outputSchema: SynthesizeSpeechOutputSchema,
   },
   async (input) => {
-    const { media } = await ai.generate({
-      model: 'googleai/gemini-2.5-flash-preview-tts',
-      config: {
-        responseModalities: ['AUDIO'],
-        speechConfig: {
-          voiceConfig: {
-            prebuiltVoiceConfig: { voiceName: 'Algenib' },
-          },
-        },
-      },
-      prompt: input.text,
-    });
-
-    if (!media) {
-      throw new Error('No media returned from TTS.');
+    console.log('Simulating speech synthesis.');
+    try {
+      // Note: This file path is relative to the project root
+      const audioFilePath = path.join(process.cwd(), 'public', 'mock_audio.wav');
+      const audioBuffer = await fs.readFile(audioFilePath);
+      const audioDataUri = `data:audio/wav;base64,${audioBuffer.toString('base64')}`;
+      return {
+        audioDataUri,
+      };
+    } catch (error) {
+       console.error("Error reading mock audio file:", error);
+       // Fallback to an empty data URI if the file is missing
+       return { audioDataUri: 'data:audio/wav;base64,' };
     }
-
-    const audioBuffer = Buffer.from(
-      media.url.substring(media.url.indexOf(',') + 1),
-      'base64'
-    );
-
-    const audioDataUri = 'data:audio/wav;base64,' + (await toWav(audioBuffer));
-
-    return {
-      audioDataUri,
-    };
   }
 );
-
-async function toWav(
-  pcmData: Buffer,
-  channels = 1,
-  rate = 24000,
-  sampleWidth = 2
-): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const writer = new wav.Writer({
-      channels,
-      sampleRate: rate,
-      bitDepth: sampleWidth * 8,
-    });
-
-    const bufs: any[] = [];
-    writer.on('error', reject);
-    writer.on('data', function (d) {
-      bufs.push(d);
-    });
-    writer.on('end', function () {
-      resolve(Buffer.concat(bufs).toString('base64'));
-    });
-
-    writer.write(pcmData);
-    writer.end();
-  });
-}

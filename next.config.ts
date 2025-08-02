@@ -18,6 +18,9 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  env: {
+    NEXT_PUBLIC_IS_API_CONFIGURED: (!!process.env.GEMINI_API_KEY).toString(),
+  }
 };
 
 export default nextConfig;

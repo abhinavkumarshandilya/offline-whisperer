@@ -28,13 +28,8 @@ export async function generateResponse(input: GenerateResponseInput): Promise<Ge
   return generateResponseFlow(input);
 }
 
-const generateResponsePrompt = ai.definePrompt({
-  name: 'generateResponsePrompt',
-  input: {schema: GenerateResponseInputSchema},
-  output: {schema: GenerateResponseOutputSchema},
-  prompt: `You are a helpful assistant. Please respond to the following transcription: {{{transcription}}}`,
-});
-
+// This is a placeholder flow that returns a fixed string.
+// In a real application, this would call an LLM.
 const generateResponseFlow = ai.defineFlow(
   {
     name: 'generateResponseFlow',
@@ -42,7 +37,9 @@ const generateResponseFlow = ai.defineFlow(
     outputSchema: GenerateResponseOutputSchema,
   },
   async input => {
-    const {output} = await generateResponsePrompt(input);
-    return output!;
+    console.log('Simulating AI response generation.');
+    return {
+      response: "This is a simulated response. To get live AI responses, you'll need to configure your Gemini API key in the .env file.",
+    };
   }
 );

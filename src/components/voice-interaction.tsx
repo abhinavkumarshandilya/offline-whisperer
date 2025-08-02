@@ -3,14 +3,17 @@
 import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Mic, Square, Loader2, Bot, User, Play } from "lucide-react";
+import { Mic, Square, Loader2, Bot, User, Play, AlertTriangle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { transcribeAudioLocally } from "@/ai/flows/transcribe-audio-locally";
 import { generateResponse } from "@/ai/flows/generate-response";
 import { synthesizeSpeech } from "@/ai/flows/synthesize-speech";
 import { LatencyDisplay } from "./latency-display";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 type Status = "idle" | "recording" | "processing" | "speaking";
+
+const IS_API_CONFIGURED = process.env.NEXT_PUBLIC_IS_API_CONFIGURED === 'true';
 
 export function VoiceInteraction() {
   const [status, setStatus] = useState<Status>("idle");
@@ -112,16 +115,21 @@ export function VoiceInteraction() {
         setLatencies({ stt: sttTime, api: apiTime, tts: ttsTime, total: totalTime });
         
         setStatus("speaking");
-        if (audioRef.current) {
+        if (audioRef.current && audioDataUri) {
           audioRef.current.src = audioDataUri;
-          audioRef.current.play();
+          audioRef.current.play().catch(e => {
+             console.error("Error playing audio:", e);
+             setStatus("idle");
+          });
+        } else {
+           setStatus("idle");
         }
       } catch (error) {
         console.error("Error during AI processing:", error);
         toast({
           variant: "destructive",
           title: "Processing Error",
-          description: "An error occurred while communicating with the AI. Please try again.",
+          description: "An error occurred during processing. Please try again.",
         });
         setStatus("idle");
       }
@@ -146,6 +154,15 @@ export function VoiceInteraction() {
 
   return (
     <div className="space-y-6">
+       {!IS_API_CONFIGURED && (
+         <Alert>
+           <AlertTriangle className="h-4 w-4" />
+           <AlertTitle>Demo Mode</AlertTitle>
+           <AlertDescription>
+             The AI is currently running in an offline demo mode. To enable live responses, please add your Gemini API key to the <code>.env</code> file.
+           </AlertDescription>
+         </Alert>
+       )}
       <div className="flex flex-col items-center justify-center space-y-4">
         <Button
           onClick={onClick}
